@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0F6E56">
+<meta name="description" content="คำนวณโปรตีน แคลอรี่ และสารอาหาร พร้อมเชื่อมต่อนาฬิกา">
+<link rel="manifest" href="manifest.json">
+<title>Nutrition Tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --teal50:#E1F5EE;--teal600:#0F6E56;--teal800:#085041;
+  --purple50:#EEEDFE;--purple600:#534AB7;--purple800:#3C3489;
+  --amber50:#FAEEDA;--amber600:#854F0B;
+  --coral50:#FAECE7;--coral600:#993C1D;
+  --blue50:#E6F1FB;--blue600:#185FA5;--blue800:#0C447C;
+  --bg:#ffffff;--bg2:#f5f5f3;--bg3:#eeede9;
+  --text:#1a1a1a;--text2:#6b6b6b;--text3:#999;
+  --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.2);
+  --radius:8px;--radius-lg:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#1a1a1a;--bg2:#242424;--bg3:#2a2a2a;
+    --text:#f0f0f0;--text2:#aaa;--text3:#666;
+    --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.2);
+    --teal50:#04342C;--purple50:#26215C;--amber50:#412402;
+    --coral50:#4A1B0C;--blue50:#042C53;
+  }
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg3);color:var(--text);min-height:100vh}
+.app{max-width:480px;margin:0 auto;background:var(--bg);min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--bg);border-bottom:0.5px solid var(--border);padding:14px 16px 10px;position:sticky;top:0;z-index:10}
+.topbar-inner{display:flex;align-items:center;gap:10px}
+.app-icon{width:36px;height:36px;border-radius:10px;background:var(--teal50);display:flex;align-items:center;justify-content:center}
+.app-icon i{font-size:20px;color:var(--teal600)}
+.app-title{font-size:17px;font-weight:600;color:var(--text)}
+.app-date{font-size:12px;color:var(--text2);margin-top:1px}
+.content{flex:1;overflow-y:auto;padding:12px 16px;padding-bottom:80px}
+.section{display:none}
+.section.active{display:block}
+.navbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--bg);border-top:0.5px solid var(--border);display:flex;z-index:10}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border:none;background:none;cursor:pointer;color:var(--text3);font-size:10px;transition:color 0.15s}
+.nav-btn i{font-size:22px}
+.nav-btn.active{color:var(--teal600)}
+.cards-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.metric-card{background:var(--bg2);border-radius:var(--radius);padding:12px 14px}
+.metric-label{font-size:11px;color:var(--text2);margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.metric-val{font-size:24px;font-weight:600;color:var(--text)}
+.metric-unit{font-size:12px;font-weight:400;color:var(--text2)}
+.metric-sub{font-size:10px;color:var(--text3);margin-top:3px}
+.card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-bottom:12px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:12px;color:var(--text);display:flex;align-items:center;gap:7px}
+.card-title i{font-size:16px;color:var(--teal600)}
+.progress-wrap{margin-bottom:10px}
+.progress-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;color:var(--text2)}
+.progress-bar{height:8px;background:var(--bg2);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;border-radius:4px;transition:width 0.4s ease}
+.macro-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:12px}
+.macro-lbl{width:90px;color:var(--text2);font-size:11px}
+.macro-bar{flex:1;height:5px;background:var(--bg2);border-radius:3px;overflow:hidden}
+.macro-fill{height:100%;border-radius:3px}
+.macro-num{width:70px;text-align:right;font-size:11px;color:var(--text2)}
+.log-item{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:0.5px solid var(--border)}
+.log-item:last-child{border-bottom:none}
+.log-name{font-size:14px;font-weight:500;color:var(--text)}
+.log-meta{font-size:11px;color:var(--text2);margin-top:2px}
+.log-cal{font-size:14px;font-weight:600;color:var(--teal600)}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--text3);padding:4px 6px;border-radius:6px}
+.del-btn:active{background:var(--coral50);color:var(--coral600)}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:6px;font-weight:500}
+.badge-meal{background:var(--teal50);color:var(--teal600)}
+.empty{text-align:center;padding:32px 16px;color:var(--text3)}
+.empty i{font-size:36px;display:block;margin-bottom:10px}
+.empty p{font-size:13px}
+.meal-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.meal-chip{padding:6px 14px;border-radius:20px;font-size:13px;cursor:pointer;border:0.5px solid var(--border);background:none;color:var(--text2)}
+.meal-chip.sel{background:var(--teal50);color:var(--teal600);border-color:var(--teal600)}
+.search-wrap{position:relative;margin-bottom:12px}
+.search-wrap input{width:100%;padding:10px 14px 10px 40px;border:0.5px solid var(--border);border-radius:var(--radius);background:var(--bg2);font-size:14px;color:var(--text);outline:none}
+.search-wrap input:focus{border-color:var(--teal600)}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:16px;pointer-events:none}
+.food-list{border:0.5px solid var(--border);border-radius:var(--radius);overflow:hidden;max-height:260px;overflow-y:auto}
+.food-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:0.5px solid var(--border);background:var(--bg)}
+.food-item:last-child{border-bottom:none}
+.food-item:active{background:var(--bg2)}
+.food-name{font-size:13px;font-weight:500;color:var(--text)}
+.food-macro{font-size:11px;color:var(--text2);margin-top:2px}
+.add-btn{background:var(--teal50);border:none;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--teal600);cursor:pointer;white-space:nowrap}
+.form-group{margin-bottom:10px}
+.form-group label{display:block;font-size:12px;color:var(--text2);margin-bottom:5px}
+.form-group input,.form-group select{width:100%;padding:10px 12px;border:0.5px solid var(--border);border-radius:var(--radius);background:var(--bg2);font-size:14px;color:var(--text);outline:none;-webkit-appearance:none}
+.form-group input:focus,.form-group select:focus{border-color:var(--teal600)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-primary{width:100%;padding:12px;background:var(--teal600);color:#fff;border:none;border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
+.btn-primary:active{opacity:0.85}
+.btn-outline{width:100%;padding:11px;background:none;color:var(--teal600);border:0.5px solid var(--teal600);border-radius:var(--radius);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px}
+.btn-outline:active{background:var(--teal50)}
+.watch-status{display:flex;align-items:center;gap:10px;padding:12px;border-radius:var(--radius);margin-bottom:12px;font-size:13px}
+.watch-status.conn{background:var(--teal50);color:var(--teal800)}
+.watch-status.disc{background:var(--bg2);color:var(--text2)}
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-on{background:#1D9E75}
+.dot-off{background:#888}
+.watch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.watch-tile{background:var(--bg2);border-radius:var(--radius);padding:12px 8px;text-align:center}
+.wt-icon{font-size:20px;margin-bottom:4px;display:block}
+.wt-val{font-size:18px;font-weight:700;color:var(--text)}
+.wt-unit{font-size:10px;color:var(--text2)}
+.wt-lbl{font-size:10px;color:var(--text2);margin-top:2px}
+.info-box{background:var(--bg2);border-radius:var(--radius);padding:10px 12px;font-size:12px;color:var(--text2);display:flex;gap:8px;margin-top:10px}
+.info-box i{flex-shrink:0;margin-top:1px;font-size:14px}
+.result-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.5px solid var(--border);font-size:13px}
+.result-row:last-child{border-bottom:none}
+.result-label{color:var(--text2)}
+.result-val{font-weight:600;color:var(--text)}
+.act-result{margin-top:10px;padding:12px;background:var(--teal50);border-radius:var(--radius);font-size:13px;color:var(--teal800);display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="app-icon"><i class="ti ti-activity"></i></div>
+      <div>
+        <div class="app-title">Nutrition Tracker</div>
+        <div class="app-date" id="today-date"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- Dashboard -->
+    <div id="sec-dashboard" class="section active">
+      <div class="cards-grid">
+        <div class="metric-card">
+          <div class="metric-label"><i class="ti ti-flame" style="color:var(--teal600)"></i> แคลอรี่</div>
+          <div class="metric-val"><span id="cal-today">0</span> <span class="metric-unit">kcal</span></div>
+          <div class="metric-sub" id="cal-sub">เป้าหมาย 2,000 kcal</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label"><i class="ti ti-dumbbell" style="color:var(--purple600)"></i> โปรตีน</div>
+          <div class="metric-val"><span id="pro-today">0</span> <span class="metric-unit">g</span></div>
+          <div class="metric-sub" id="pro-sub">เป้าหมาย 150 g</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label"><i class="ti ti-bread" style="color:var(--amber600)"></i> คาร์โบไฮเดรต</div>
+          <div class="metric-val"><span id="carb-today">0</span> <span class="metric-unit">g</span></div>
+          <div class="metric-sub" id="carb-sub">เป้าหมาย 250 g</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label"><i class="ti ti-droplet" style="color:var(--coral600)"></i> ไขมัน</div>
+          <div class="metric-val"><span id="fat-today">0</span> <span class="metric-unit">g</span></div>
+          <div class="metric-sub" id="fat-sub">เป้าหมาย 65 g</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="ti ti-chart-bar"></i> สัดส่วนสารอาหาร</div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>แคลอรี่</span><span id="lbl-cal">0 / 2,000 kcal</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="bar-cal" style="width:0%;background:var(--teal600)"></div></div>
+        </div>
+        <div class="macro-row"><span class="macro-lbl">โปรตีน</span><div class="macro-bar"><div class="macro-fill" id="bar-pro" style="width:0%;background:var(--purple600)"></div></div><span class="macro-num" id="num-pro">0 / 150g</span></div>
+        <div class="macro-row"><span class="macro-lbl">คาร์โบไฮเดรต</span><div class="macro-bar"><div class="macro-fill" id="bar-carb" style="width:0%;background:var(--amber600)"></div></div><span class="macro-num" id="num-carb">0 / 250g</span></div>
+        <div class="macro-row"><span class="macro-lbl">ไขมัน</span><div class="macro-bar"><div class="macro-fill" id="bar-fat" style="width:0%;background:var(--coral600)"></div></div><span class="macro-num" id="num-fat">0 / 65g</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="ti ti-list"></i> รายการอาหารวันนี้</div>
+        <div id="log-empty" class="empty"><i class="ti ti-bowl"></i><p>ยังไม่มีรายการอาหาร<br>กดแท็บ + เพื่อเริ่มบันทึก</p></div>
+        <div id="log-items"></div>
+      </div>
+    </div>
+
+    <!-- Add Food -->
+    <div id="sec-add" class="section">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-clock"></i> มื้ออาหาร</div>
+        <div class="meal-tabs" id="meal-tabs">
+          <button class="meal-chip sel" onclick="selMeal(this,'เช้า')">🌅 เช้า</button>
+          <button class="meal-chip" onclick="selMeal(this,'กลางวัน')">☀️ กลางวัน</button>
+          <button class="meal-chip" onclick="selMeal(this,'เย็น')">🌙 เย็น</button>
+          <button class="meal-chip" onclick="selMeal(this,'ของว่าง')">🍎 ของว่าง</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-search"></i> ค้นหาอาหาร</div>
+        <div class="search-wrap">
+          <i class="ti ti-search search-icon"></i>
+          <input type="text" id="food-search" placeholder="พิมพ์ชื่ออาหาร..." oninput="filterFood(this.value)">
+        </div>
+        <div class="food-list" id="food-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-pencil"></i> กรอกเองแบบละเอียด</div>
+        <div class="form-group"><label>ชื่ออาหาร</label><input type="text" id="c-name" placeholder="ชื่ออาหาร"></div>
+        <div class="form-row">
+          <div class="form-group"><label>น้ำหนัก (g)</label><input type="number" id="c-weight" value="100" min="1"></div>
+          <div class="form-group"><label>แคลอรี่ (kcal)</label><input type="number" id="c-cal" placeholder="0" min="0"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>โปรตีน (g)</label><input type="number" id="c-pro" placeholder="0" min="0" step="0.1"></div>
+          <div class="form-group"><label>คาร์โบไฮเดรต (g)</label><input type="number" id="c-carb" placeholder="0" min="0" step="0.1"></div>
+        </div>
+        <div class="form-group"><label>ไขมัน (g)</label><input type="number" id="c-fat" placeholder="0" min="0" step="0.1"></div>
+        <button class="btn-primary" onclick="addCustom()"><i class="ti ti-circle-plus"></i> เพิ่มรายการนี้</button>
+      </div>
+    </div>
+
+    <!-- Watch -->
+    <div id="sec-watch" class="section">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-bluetooth"></i> เชื่อมต่ออุปกรณ์</div>
+        <div class="watch-status disc" id="watch-bar">
+          <span class="status-dot dot-off" id="w-dot"></span>
+          <span id="w-txt">ยังไม่ได้เชื่อมต่อ</span>
+        </div>
+        <button class="btn-outline" onclick="connectBLE()"><i class="ti ti-bluetooth"></i> Bluetooth (Garmin / Polar / BLE)</button>
+        <button class="btn-outline" onclick="showHealthInfo()"><i class="ti ti-heart-rate-monitor"></i> Apple Health / Google Fit</button>
+        <button class="btn-outline" onclick="demoWatch()"><i class="ti ti-device-watch"></i> จำลองข้อมูล (Demo)</button>
+        <div class="info-box"><i class="ti ti-info-circle"></i><span>Web Bluetooth รองรับบน Chrome/Edge (Android, Windows, macOS) | Safari iOS ไม่รองรับ BLE โดยตรง</span></div>
+      </div>
+      <div class="card" id="watch-card" style="display:none">
+        <div class="card-title"><i class="ti ti-device-watch-stats"></i> ข้อมูลจากนาฬิกา</div>
+        <div class="watch-grid" id="watch-grid"></div>
+        <button class="btn-primary" style="margin-top:12px" onclick="importBurned()"><i class="ti ti-fire"></i> นำแคลอรี่เผาผลาญมาคำนวณ</button>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-calculator"></i> คำนวณจากกิจกรรม (MET)</div>
+        <div class="form-group"><label>กิจกรรม</label>
+          <select id="act-type">
+            <option value="3.5">เดิน (3.5 MET)</option>
+            <option value="7">วิ่ง (7 MET)</option>
+            <option value="8">ว่ายน้ำ (8 MET)</option>
+            <option value="5">ปั่นจักรยาน (5 MET)</option>
+            <option value="4">โยคะ (4 MET)</option>
+            <option value="6">HIIT (6 MET)</option>
+            <option value="9">วิ่งเร็ว (9 MET)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>เวลา (นาที)</label><input type="number" id="act-min" value="30" min="1"></div>
+          <div class="form-group"><label>น้ำหนักตัว (kg)</label><input type="number" id="act-wt" value="65" min="30"></div>
+        </div>
+        <button class="btn-primary" onclick="calcAct()"><i class="ti ti-calculator"></i> คำนวณ</button>
+        <div class="act-result" id="act-result"></div>
+      </div>
+    </div>
+
+    <!-- Profile -->
+    <div id="sec-profile" class="section">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-user"></i> ข้อมูลส่วนตัว</div>
+        <div class="form-row">
+          <div class="form-group"><label>น้ำหนัก (kg)</label><input type="number" id="p-wt" value="65" min="30" max="200"></div>
+          <div class="form-group"><label>ส่วนสูง (cm)</label><input type="number" id="p-ht" value="170" min="100"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>อายุ (ปี)</label><input type="number" id="p-age" value="30" min="10" max="100"></div>
+          <div class="form-group"><label>เพศ</label>
+            <select id="p-gender"><option value="male">ชาย</option><option value="female">หญิง</option></select>
+          </div>
+        </div>
+        <div class="form-group"><label>ระดับกิจกรรม</label>
+          <select id="p-act">
+            <option value="1.2">นั่งทำงาน (ไม่ออกกำลังกาย)</option>
+            <option value="1.375" selected>เบา (1-3 วัน/สัปดาห์)</option>
+            <option value="1.55">ปานกลาง (3-5 วัน/สัปดาห์)</option>
+            <option value="1.725">หนัก (6-7 วัน/สัปดาห์)</option>
+            <option value="1.9">หนักมาก (วันละ 2 ครั้ง)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>เป้าหมาย</label>
+          <select id="p-goal">
+            <option value="lose">ลดน้ำหนัก (-500 kcal)</option>
+            <option value="maintain" selected>รักษาน้ำหนัก</option>
+            <option value="gain">เพิ่มกล้ามเนื้อ (+300 kcal)</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="calcProfile()"><i class="ti ti-target"></i> คำนวณและตั้งเป้าหมาย</button>
+      </div>
+      <div class="card" id="profile-card" style="display:none">
+        <div class="card-title"><i class="ti ti-award"></i> ผลการคำนวณ (Mifflin-St Jeor)</div>
+        <div id="profile-rows"></div>
+        <div class="info-box" style="margin-top:10px"><i class="ti ti-info-circle"></i><span>สูตร Mifflin-St Jeor แม่นยำ ±5% สำหรับคนทั่วไป</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <nav class="navbar">
+    <button class="nav-btn active" onclick="goTab('dashboard',this)"><i class="ti ti-layout-dashboard"></i>ภาพรวม</button>
+    <button class="nav-btn" onclick="goTab('add',this)"><i class="ti ti-plus"></i>บันทึก</button>
+    <button class="nav-btn" onclick="goTab('watch',this)"><i class="ti ti-watch"></i>นาฬิกา</button>
+    <button class="nav-btn" onclick="goTab('profile',this)"><i class="ti ti-user"></i>โปรไฟล์</button>
+  </nav>
+</div>
+
+<script>
+const FOODS=[
+  {name:'ข้าวสวย',cal:130,pro:2.7,carb:28.2,fat:0.3},
+  {name:'ข้าวกล้อง',cal:111,pro:2.6,carb:23,fat:0.9},
+  {name:'ขนมปังโฮลวีท',cal:247,pro:13,carb:41,fat:4.2},
+  {name:'ไข่ไก่ต้ม',cal:78,pro:6.3,carb:0.6,fat:5.3},
+  {name:'ไข่ขาว',cal:17,pro:3.6,carb:0.2,fat:0.1},
+  {name:'อกไก่ต้ม',cal:165,pro:31,carb:0,fat:3.6},
+  {name:'ปลาทูนา (กระป๋อง)',cal:108,pro:25,carb:0,fat:0.5},
+  {name:'ปลาแซลมอน',cal:208,pro:20,carb:0,fat:13},
+  {name:'หมูสันใน',cal:143,pro:22,carb:0,fat:5.6},
+  {name:'เนื้อวัวบด',cal:250,pro:26,carb:0,fat:15},
+  {name:'กุ้งต้ม',cal:99,pro:24,carb:0,fat:0.3},
+  {name:'เต้าหู้แข็ง',cal:76,pro:8,carb:1.9,fat:4.2},
+  {name:'นมวัว (ไขมันต่ำ)',cal:42,pro:3.4,carb:5,fat:1},
+  {name:'โยเกิร์ตกรีก',cal:100,pro:17,carb:6,fat:0.7},
+  {name:'เวย์โปรตีน',cal:120,pro:25,carb:3,fat:1.5},
+  {name:'อัลมอนด์',cal:579,pro:21,carb:22,fat:50},
+  {name:'อะโวคาโด',cal:160,pro:2,carb:9,fat:15},
+  {name:'กล้วยหอม',cal:89,pro:1.1,carb:23,fat:0.3},
+  {name:'แอปเปิ้ล',cal:52,pro:0.3,carb:14,fat:0.2},
+  {name:'บล็อกโคลี่',cal:34,pro:2.8,carb:7,fat:0.4},
+  {name:'ผักโขม',cal:23,pro:2.9,carb:3.6,fat:0.4},
+  {name:'ข้าวโอ๊ต',cal:389,pro:17,carb:66,fat:7},
+  {name:'มันฝรั่งต้ม',cal:77,pro:2,carb:17,fat:0.1},
+  {name:'ชีสเชดดาร์',cal:402,pro:25,carb:1.3,fat:33},
+  {name:'ถั่วเหลือง',cal:446,pro:36,carb:30,fat:20},
+  {name:'ข้าวโพด',cal:86,pro:3.3,carb:19,fat:1.4},
+];
+
+let log=JSON.parse(localStorage.getItem('nt-log')||'[]');
+let goals=JSON.parse(localStorage.getItem('nt-goals')||'{"cal":2000,"pro":150,"carb":250,"fat":65}');
+let selectedMeal='เช้า';
+let watchCalBurned=0;
+let _watchCal=0;
+
+document.getElementById('today-date').textContent=new Date().toLocaleDateString('th-TH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+function saveLog(){localStorage.setItem('nt-log',JSON.stringify(log));}
+function saveGoals(){localStorage.setItem('nt-goals',JSON.stringify(goals));}
+
+function goTab(t,el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+t).classList.add('active');
+  el.classList.add('active');
+}
+
+function selMeal(el,m){
+  document.querySelectorAll('.meal-chip').forEach(e=>e.classList.remove('sel'));
+  el.classList.add('sel');selectedMeal=m;
+}
+
+function filterFood(q){
+  const fl=FOODS.filter(f=>f.name.includes(q)||q==='');
+  document.getElementById('food-list').innerHTML=fl.length?fl.map(f=>`
+    <div class="food-item">
+      <div><div class="food-name">${f.name}</div><div class="food-macro">100g · ${f.cal} kcal · P:${f.pro}g C:${f.carb}g F:${f.fat}g</div></div>
+      <button class="add-btn" onclick='qAdd(${JSON.stringify(f)})'>+ เพิ่ม</button>
+    </div>`).join(''):'<div style="padding:16px;text-align:center;font-size:13px;color:var(--text3)">ไม่พบอาหารที่ค้นหา</div>';
+}
+filterFood('');
+
+function qAdd(f){
+  log.push({...f,meal:selectedMeal,time:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});
+  saveLog();updateAll();
+  document.querySelectorAll('.nav-btn')[0].click();
+}
+
+function addCustom(){
+  const name=document.getElementById('c-name').value.trim();
+  if(!name){alert('กรุณาใส่ชื่ออาหาร');return;}
+  log.push({name,cal:+document.getElementById('c-cal').value||0,pro:+document.getElementById('c-pro').value||0,carb:+document.getElementById('c-carb').value||0,fat:+document.getElementById('c-fat').value||0,meal:selectedMeal,time:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});
+  saveLog();updateAll();document.getElementById('c-name').value='';
+  document.querySelectorAll('.nav-btn')[0].click();
+}
+
+function delEntry(i){log.splice(i,1);saveLog();updateAll();}
+
+function updateAll(){
+  let cal=0,pro=0,carb=0,fat=0;
+  log.forEach(e=>{cal+=e.cal;pro+=e.pro;carb+=e.carb;fat+=e.fat;});
+  const netCal=Math.max(0,cal-watchCalBurned);
+  document.getElementById('cal-today').textContent=Math.round(netCal);
+  document.getElementById('pro-today').textContent=(Math.round(pro*10)/10);
+  document.getElementById('carb-today').textContent=(Math.round(carb*10)/10);
+  document.getElementById('fat-today').textContent=(Math.round(fat*10)/10);
+  document.getElementById('cal-sub').textContent=`เป้าหมาย ${goals.cal.toLocaleString()} kcal${watchCalBurned?' (หักเผาผลาญ '+watchCalBurned+' kcal)':''}`;
+  document.getElementById('pro-sub').textContent=`เป้าหมาย ${goals.pro} g`;
+  document.getElementById('carb-sub').textContent=`เป้าหมาย ${goals.carb} g`;
+  document.getElementById('fat-sub').textContent=`เป้าหมาย ${goals.fat} g`;
+  document.getElementById('lbl-cal').textContent=`${Math.round(netCal).toLocaleString()} / ${goals.cal.toLocaleString()} kcal`;
+  document.getElementById('bar-cal').style.width=Math.min(100,netCal/goals.cal*100).toFixed(1)+'%';
+  document.getElementById('bar-pro').style.width=Math.min(100,pro/goals.pro*100).toFixed(1)+'%';
+  document.getElementById('bar-carb').style.width=Math.min(100,carb/goals.carb*100).toFixed(1)+'%';
+  document.getElementById('bar-fat').style.width=Math.min(100,fat/goals.fat*100).toFixed(1)+'%';
+  document.getElementById('num-pro').textContent=`${Math.round(pro*10)/10}/${goals.pro}g`;
+  document.getElementById('num-carb').textContent=`${Math.round(carb*10)/10}/${goals.carb}g`;
+  document.getElementById('num-fat').textContent=`${Math.round(fat*10)/10}/${goals.fat}g`;
+  const li=document.getElementById('log-items');
+  const em=document.getElementById('log-empty');
+  if(log.length===0){em.style.display='block';li.innerHTML='';return;}
+  em.style.display='none';
+  li.innerHTML=log.map((e,i)=>`
+    <div class="log-item">
+      <div>
+        <div class="log-name">${e.name}</div>
+        <div class="log-meta"><span class="badge badge-meal">${e.meal}</span> · ${e.time} · P:${Math.round(e.pro*10)/10}g C:${Math.round(e.carb*10)/10}g F:${Math.round(e.fat*10)/10}g</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="log-cal">${Math.round(e.cal)}</span>
+        <button class="del-btn" onclick="delEntry(${i})"><i class="ti ti-trash"></i></button>
+      </div>
+    </div>`).join('');
+}
+
+async function connectBLE(){
+  if(!navigator.bluetooth){alert('เบราว์เซอร์นี้ไม่รองรับ Web Bluetooth\n\nใช้ Chrome/Edge บน Android หรือ Windows');return;}
+  try{
+    const dev=await navigator.bluetooth.requestDevice({
+      filters:[{services:['heart_rate']},{namePrefix:'Garmin'},{namePrefix:'Polar'}],
+      optionalServices:['heart_rate','battery_service']
+    });
+    const srv=await dev.gatt.connect();
+    setWatchOn(true,dev.name||'BLE Device');
+    try{
+      const hr=await srv.getPrimaryService('heart_rate');
+      const c=await hr.getCharacteristic('heart_rate_measurement');
+      await c.startNotifications();
+      c.addEventListener('characteristicvaluechanged',e=>{
+        const v=e.target.value;
+        const rate=v.getUint8(1);
+        renderWatchTiles([{icon:'ti-heart-rate',val:rate,unit:'bpm',lbl:'อัตราหัวใจ',col:'#993C1D'}]);
+      });
+    }catch(e){}
+  }catch(e){if(e.name!=='NotFoundError')alert('ไม่สามารถเชื่อมต่อ: '+e.message);}
+}
+
+function showHealthInfo(){
+  alert('Apple Health / Google Fit ต้องใช้ผ่านแอปหลัก\n\n📱 iOS: Shortcuts + Health API\n🤖 Android: Google Fit REST API\n\nกด "จำลองข้อมูล" เพื่อทดลองใช้งาน');
+}
+
+function demoWatch(){
+  setWatchOn(true,'Garmin Venu 3 (Demo)');
+  _watchCal=Math.floor(200+Math.random()*250);
+  renderWatchTiles([
+    {icon:'ti-heart-rate',val:Math.floor(68+Math.random()*20),unit:'bpm',lbl:'อัตราหัวใจ',col:'#993C1D'},
+    {icon:'ti-shoe',val:(Math.floor(4000+Math.random()*5000)).toLocaleString(),unit:'ก้าว',lbl:'ก้าวเดิน',col:'#0F6E56'},
+    {icon:'ti-flame',val:_watchCal,unit:'kcal',lbl:'เผาผลาญ',col:'#854F0B'},
+    {icon:'ti-droplets',val:(96+Math.floor(Math.random()*4))+'%',unit:'',lbl:'SpO2',col:'#185FA5'},
+    {icon:'ti-brain',val:Math.floor(20+Math.random()*40),unit:'',lbl:'ความเครียด',col:'#534AB7'},
+    {icon:'ti-moon',val:Math.round((6.5+Math.random()*2)*10)/10+'h',unit:'',lbl:'นอนหลับ',col:'#534AB7'},
+  ]);
+}
+
+function setWatchOn(on,name){
+  const bar=document.getElementById('watch-bar');
+  bar.className='watch-status '+(on?'conn':'disc');
+  document.getElementById('w-dot').className='status-dot '+(on?'dot-on':'dot-off');
+  document.getElementById('w-txt').textContent=on?'เชื่อมต่อแล้ว: '+name:'ยังไม่ได้เชื่อมต่อ';
+  document.getElementById('watch-card').style.display=on?'block':'none';
+}
+
+function renderWatchTiles(tiles){
+  document.getElementById('watch-grid').innerHTML=tiles.map(t=>`
+    <div class="watch-tile">
+      <i class="ti ${t.icon} wt-icon" style="color:${t.col}"></i>
+      <div class="wt-val">${t.val}<span class="wt-unit"> ${t.unit}</span></div>
+      <div class="wt-lbl">${t.lbl}</div>
+    </div>`).join('');
+}
+
+function importBurned(){
+  if(!_watchCal){alert('ยังไม่มีข้อมูลแคลอรี่');return;}
+  watchCalBurned=_watchCal;updateAll();
+  alert(`หักแคลอรี่ที่เผาผลาญ ${watchCalBurned} kcal แล้ว`);
+  document.querySelectorAll('.nav-btn')[0].click();
+}
+
+function calcAct(){
+  const met=parseFloat(document.getElementById('act-type').value);
+  const min=parseFloat(document.getElementById('act-min').value)||30;
+  const wt=parseFloat(document.getElementById('act-wt').value)||65;
+  const cal=Math.round(met*wt*(min/60));
+  const r=document.getElementById('act-result');
+  r.style.display='block';
+  r.innerHTML=`<i class="ti ti-check"></i> เผาผลาญ <strong>${cal} kcal</strong> ใน ${min} นาที`;
+  _watchCal=cal;
+}
+
+function calcProfile(){
+  const w=parseFloat(document.getElementById('p-wt').value)||65;
+  const h=parseFloat(document.getElementById('p-ht').value)||170;
+  const age=parseFloat(document.getElementById('p-age').value)||30;
+  const gender=document.getElementById('p-gender').value;
+  const act=parseFloat(document.getElementById('p-act').value)||1.375;
+  const goal=document.getElementById('p-goal').value;
+  const bmr=gender==='male'?10*w+6.25*h-5*age+5:10*w+6.25*h-5*age-161;
+  const tdee=Math.round(bmr*act);
+  let tc=goal==='lose'?tdee-500:goal==='gain'?tdee+300:tdee;
+  const tp=Math.round(w*2);
+  const tf=Math.round(tc*0.25/9);
+  const tcarb=Math.max(50,Math.round((tc-tp*4-tf*9)/4));
+  const bmi=Math.round(w/(h/100)**2*10)/10;
+  const bst=bmi<18.5?'ต่ำกว่าเกณฑ์':bmi<25?'ปกติ':bmi<30?'น้ำหนักเกิน':'อ้วน';
+  goals={cal:tc,pro:tp,carb:tcarb,fat:tf};saveGoals();updateAll();
+  document.getElementById('profile-card').style.display='block';
+  document.getElementById('profile-rows').innerHTML=[
+    ['BMR (พลังงานขั้นต่ำ)',Math.round(bmr)+' kcal'],
+    ['TDEE (พลังงานทั้งวัน)',tdee+' kcal'],
+    ['เป้าหมายแคลอรี่',tc+' kcal'],
+    ['โปรตีน (2g/kg)',tp+' g'],
+    ['คาร์โบไฮเดรต',tcarb+' g'],
+    ['ไขมัน (25%)',tf+' g'],
+    ['BMI',bmi+' ('+bst+')'],
+  ].map(([l,v])=>`<div class="result-row"><span class="result-label">${l}</span><span class="result-val">${v}</span></div>`).join('');
+}
+
+updateAll();
+</script>
+</body>
+</html>
